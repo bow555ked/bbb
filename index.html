@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ร้านค้าออนไลน์</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { background: #0f172a; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 20px; }
+    .cart-toggle { background: #0284c7; color: #fff; border: 0; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+    @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
+
+    .search-box { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: #475569; }
+    .price { font-size: 18px; font-weight: bold; color: #0284c7; margin-bottom: 12px; }
+    .btn-add { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-size: 15px; cursor: pointer; }
+    .btn-add:hover { background: #0369a1; }
+
+    .cart-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+    .cart-panel h2 { margin: 0 0 14px; font-size: 18px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-ctrl button { width: 26px; height: 26px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-del { border: 0 !important; color: #dc2626; font-size: 13px; width: auto !important; }
+    .total-row { display: flex; justify-content: space-between; font-size: 17px; font-weight: bold; margin: 16px 0; }
+    label { display: block; font-size: 13px; margin-top: 10px; color: #334155; }
+    input, textarea { width: 100%; padding: 9px 10px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn-order { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 10px; background: #16a34a; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .success-box { background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ร้านค้าออนไลน์</h1>
+    <button class="cart-toggle" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">
+      ตะกร้าสินค้า (<span id="cartCount">0</span>)
+    </button>
+  </header>
+
+  <div class="container">
+    <main>
+      <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาสินค้า..." oninput="renderProducts()" />
+      <div class="grid" id="productGrid"></div>
+    </main>
+
+    <aside class="cart-panel" id="cartPanel">
+      <h2>ตะกร้าสินค้า</h2>
+      <div id="successMsg"></div>
+      <div id="cartItems">ยังไม่มีสินค้าในตะกร้า</div>
+      <div class="total-row">
+        <span>ยอดรวมทั้งหมด</span>
+        <span id="grandTotal">0 บาท</span>
+      </div>
+
+      <form id="checkoutForm" onsubmit="submitOrder(event)">
+        <label>ชื่อผู้รับ</label>
+        <input type="text" id="custName" required placeholder="เช่น สมชาย ใจดี" />
+        <label>เบอร์โทรศัพท์</label>
+        <input type="tel" id="custPhone" required placeholder="เช่น 081-234-5678" />
+        <label>ที่อยู่จัดส่ง</label>
+        <textarea id="custAddress" rows="3" required placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด"></textarea>
+        <button type="submit" class="btn-order">ยืนยันการสั่งซื้อ</button>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: "แก้วเก็บความเย็น 800 ml", desc: "สแตนเลส 304 เก็บความเย็นได้นาน", price: 350 },
+      { id: 2, name: "กระเป๋าผ้าแคนวาสพิมพ์ลาย", desc: "ผ้าหนาแข็งแรง ใส่เอกสารได้", price: 220 },
+      { id: 3, name: "โคมไฟตั้งโต๊ะปรับแสงได้", desc: "ถนอมสายตา ชาร์จ USB ได้", price: 490 },
+      { id: 4, name: "สมุดโน้ตปกแข็ง A5", desc: "กระดาษถนอมสายตา 120 แผ่น", price: 129 }
+    ];
+
+    let cart = {};
+
+    function renderProducts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = PRODUCTS.filter(p => p.name.toLowerCase().includes(q));
+      const grid = document.getElementById("productGrid");
+
+      grid.innerHTML = filtered.length ? filtered.map(p => `
+        <div class="card">
+          <div>
+            <h3>${p.name}</h3>
+            <p>${p.desc}</p>
+          </div>
+          <div>
+            <div class="price">${p.price.toLocaleString()} บาท</div>
+            <button class="btn-add" onclick="addToCart(${p.id})">หยิบใส่ตะกร้า</button>
+          </div>
+        </div>
+      `).join("") : "<p>ไม่พบสินค้าที่ค้นหา</p>";
+    }
+
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      document.getElementById("successMsg").innerHTML = "";
+      renderCart();
+    }
+
+    function updateQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      renderCart();
+    }
+
+    function removeItem(id) {
+      delete cart[id];
+      renderCart();
+    }
+
+    function renderCart() {
+      const ids = Object.keys(cart);
+      const container = document.getElementById("cartItems");
+      let total = 0, count = 0;
+
+      if (!ids.length) {
+        container.innerHTML = "<p style='color:#64748b'>ยังไม่มีสินค้าในตะกร้า</p>";
+      } else {
+        container.innerHTML = ids.map(id => {
+          const p = PRODUCTS.find(x => x.id === Number(id));
+          const qty = cart[id];
+          const sub = p.price * qty;
+          total += sub;
+          count += qty;
+          return `
+            <div class="cart-item">
+              <div>
+                <strong>${p.name}</strong><br>
+                <small style="color:#64748b">${sub.toLocaleString()} บาท</small>
+              </div>
+              <div class="qty-ctrl">
+                <button onclick="updateQty(${p.id}, -1)">−</button>
+                <span>${qty}</span>
+                <button onclick="updateQty(${p.id}, 1)">+</button>
+                <button class="btn-del" onclick="removeItem(${p.id})">ลบ</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("grandTotal").textContent = total.toLocaleString() + " บาท";
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      if (!Object.keys(cart).length) {
+        alert("กรุณาเลือกสินค้าใส่ตะกร้าก่อนสั่งซื้อ");
+        return;
+      }
+      const name = document.getElementById("custName").value.trim();
+      const totalText = document.getElementById("grandTotal").textContent;
+      document.getElementById("successMsg").innerHTML =
+        `<div class="success-box">สั่งซื้อสำเร็จ! ขอบคุณคุณ <strong>${name}</strong> ยอดชำระ ${totalText}</div>`;
+      cart = {};
+      e.target.reset();
+      renderCart();
+    }
+
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
